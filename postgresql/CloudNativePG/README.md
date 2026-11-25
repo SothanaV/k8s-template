@@ -223,14 +223,15 @@ psql -h pgcat -p 6432 -U pgcatadmin -d pgcat -c 'show databases'
 
 | Limit | Why |
 | ----- | --- |
-| Reads are not spread evenly over the standbys | `-ro` is one hostname; each pgcat pod holds a pooled connection to whichever standby kube-proxy picked. `load_balancing_mode = "random"` has nothing to choose between. Spread grows with `replicas`. Per-pod balancing needs per-pod DNS, which this cluster does not publish |
+| One pgcat pod pins its reads to one standby | `-ro` is one hostname; each pod holds a pooled connection to whichever standby kube-proxy picked, so `load_balancing_mode = "random"` has nothing to choose between. With `replicas: 2` the two pods picked different standbys and 10 reads landed +2 / +2 (`pg_stat_database.xact_commit` on prod-1 / prod-2); with one replica one standby carried everything. Per-query balancing would need per-pod DNS, which this cluster does not publish |
 | No read-your-writes: `ERROR: relation "…" does not exist` right after the `CREATE TABLE` | The read went to a standby that has not replayed yet. Use `<cluster>-rw` for that statement |
 | `SET` (e.g. `search_path`), `LISTEN`, advisory locks, prepared statements do not survive | `pool_mode = "transaction"` |
 | Reads never fall back to the primary | `primary_reads_enabled = false`; set `true` if reads should survive zero standbys |
 
-> **Warning:** `pool_size: 30` is per replica **and** per user — `replicas: 2` means 60 backend
-> connections out of `max_connections: 200`, shared with the operator's own connections. The
-> console (`show pools`) and `pg_stat_activity` both show live usage.
+> **Warning:** `pool_size: 30` is a **ceiling** per replica per user, not a reservation:
+> `replicas: 2` allows 60 backend connections out of `max_connections: 200`, shared with the
+> operator's own, and the idle cluster was measured at 9 of 200. Console (`show pools`) and
+> `pg_stat_activity` both show live usage.
 
 pgcat needs **no** AppArmor override: the profile only breaks fork-and-signal, and the `pg-ha`
 pgcat pod has run 19h+ under the enforced profile.
