@@ -22,6 +22,7 @@ Helm chart templates and custom values for self-hosted Kubernetes services.
 | [InfluxDB](influx/README.md) | Time-series database (nginx sidecar for subpath) | `influx` |
 | [InfluxDB Cluster](influx-cluster/README.md) | Sharded InfluxDB (meta + data, auto-join chart) | *(per release)* |
 | [kube-prometheus-stack](prometheus-stack/README.md) | Cluster monitoring and alerting | `monitoring` |
+| [Label Studio](label-studio/README.md) | Data labeling platform (bundled PostgreSQL + Redis) | `label-studio` |
 | [n8n](n8n/README.md) | Workflow automation | `n8n` |
 | [Open WebUI](open-webui/README.md) | Web UI for LLMs | `open-webui` |
 | [Plane](plane/README.md) | Project tracking | `plane` |

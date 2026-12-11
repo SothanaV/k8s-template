@@ -1,0 +1,67 @@
+global:
+  persistence:
+    enabled: true
+    type: volume # s3, azure, gcs
+    config:
+      s3:
+        accessKey: ""
+        secretKey: ""
+        accessKeyExistingSecret: ""
+        accessKeyExistingSecretKey: ""
+        secretKeyExistingSecret: ""
+        secretKeyExistingSecretKey: ""
+        region: ""
+        bucket: ""
+        folder: ""
+        urlExpirationSecs: "86400"
+        endpointUrl: ""
+        objectParameters: {}
+      volume:
+        storageClass: "csi-s3-block"
+        size: 10Gi
+        accessModes:
+          - ReadWriteOnce
+app:
+  # containerd's default AppArmor profile on this node (Ubuntu 26.04) blocks
+  # kill(2) with real signals; unconfine so the app can signal its children.
+  podSecurityContext:
+    appArmorProfile:
+      type: "Unconfined"
+  ingress:
+    enabled: true
+    className: "traefik"
+    host: "xxx.yyy.com"
+postgresql:
+  enabled: true
+  auth:
+    username: "labelstudio"
+    password: "labelstudio"
+    database: "labelstudio"
+  primary:
+    # bitnami "nano" preset (150m/192Mi) is too small for PG17: shared_buffers
+    # alone defaults to 128MB, startup gets CFS-throttled and migrations OOM.
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        memory: 2Gi
+    # containerd's default AppArmor profile (cri-containerd.apparmor.d) on this
+    # node blocks kill(2) with real signals, so postgres can't signal its own
+    # children (pg_ctl stop during init, post-recovery checkpoint request) and
+    # crash-loops. Unconfined apparmor+seccomp = same as gapc-dev-postgresql.
+    podSecurityContext:
+      appArmorProfile:
+        type: "Unconfined"
+    containerSecurityContext:
+      seccompProfile:
+        type: "Unconfined"
+    persistence:
+      storageClass: "csi-s3-block"
+      size: 8Gi
+redis:
+  enabled: true
+  master:
+    persistence:
+      storageClass: "csi-s3-block"
+      size: 8Gi
